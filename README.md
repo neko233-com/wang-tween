@@ -21,3 +21,5 @@ wang test tests/Fixture.test.wang
 ## Resources
 - `src/resources/manifest.json`, `src/resources/default-easings.json`; `src/Resources.wang`: `ManifestJson`, `ValidateManifest`, `ValidateEasings`
 - Test fixture: `tests/resources/sample-tween.json`.
+
+Use `Tween.NewTrack()` and owning track methods `AddKey`, `KeyCount`, `Sample`; `Tween.NewTween()` returns an owning tween with `Step`, `Reset`, `IsDone`. Duplicate finite key times replace the old value; nonfinite key time/value refuses without insertion. Negative or nonfinite step delta ignored; negative/nonfinite duration and delay treated as zero. Public Lerp clamps input, internal eased interpolation preserves BackOut overshoot.

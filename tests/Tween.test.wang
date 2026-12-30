@@ -1,4 +1,4 @@
-import "../src/lib.wang" as tw;
+import "../src/Tween.wang" as Tween;
 
 fn Near(a: float64, b: float64) -> bool {
     var d: float64 = a - b;
@@ -8,80 +8,101 @@ fn Near(a: float64, b: float64) -> bool {
 
 @Test
 fn easing_endpoints_and_clamping(){
-    Assert(Near(tw.Linear(0.0), 0.0));
-    Assert(Near(tw.Linear(0.5), 0.5));
-    Assert(Near(tw.Linear(1.0), 1.0));
-    Assert(Near(tw.QuadIn(-2.0), 0.0));
-    Assert(Near(tw.QuadIn(3.0), 1.0));
-    Assert(Near(tw.QuadIn(0.5), 0.25));
-    Assert(Near(tw.QuadOut(0.5), 0.75));
-    Assert(Near(tw.QuadInOut(0.25), 0.125));
-    Assert(Near(tw.QuadInOut(0.75), 0.875));
-    Assert(Near(tw.CubicIn(0.5), 0.125));
-    Assert(Near(tw.CubicOut(0.5), 0.875));
-    Assert(Near(tw.CubicInOut(0.5), 0.5));
-    Assert(Near(tw.BackOut(0.0), 0.0));
-    Assert(Near(tw.BackOut(1.0), 1.0));
-    Assert(Near(tw.BounceOut(0.0), 0.0));
-    Assert(Near(tw.BounceOut(1.0), 1.0));
-    Assert(tw.BackOut(0.7) > 1.0);
-    Assert(tw.BounceOut(0.8) >= 0.0 && tw.BounceOut(0.8) <= 1.05);
+    Assert(Near(Tween.Linear(0.0), 0.0));
+    Assert(Near(Tween.Linear(0.5), 0.5));
+    Assert(Near(Tween.Linear(1.0), 1.0));
+    Assert(Near(Tween.QuadIn(-2.0), 0.0));
+    Assert(Near(Tween.QuadIn(3.0), 1.0));
+    Assert(Near(Tween.QuadIn(0.5), 0.25));
+    Assert(Near(Tween.QuadOut(0.5), 0.75));
+    Assert(Near(Tween.QuadInOut(0.25), 0.125));
+    Assert(Near(Tween.QuadInOut(0.75), 0.875));
+    Assert(Near(Tween.CubicIn(0.5), 0.125));
+    Assert(Near(Tween.CubicOut(0.5), 0.875));
+    Assert(Near(Tween.CubicInOut(0.5), 0.5));
+    Assert(Near(Tween.BackOut(0.0), 0.0));
+    Assert(Near(Tween.BackOut(1.0), 1.0));
+    Assert(Near(Tween.BounceOut(0.0), 0.0));
+    Assert(Near(Tween.BounceOut(1.0), 1.0));
+    Assert(Tween.BackOut(0.7) > 1.0);
+    Assert(Tween.BounceOut(0.8) >= 0.0 && Tween.BounceOut(0.8) <= 1.05);
 }
 
 @Test
 fn ease_names_and_fallback(){
-    Assert(Near(tw.Ease("linear", 0.3), 0.3));
-    Assert(Near(tw.Ease("quadIn", 0.5), 0.25));
-    Assert(Near(tw.Ease("bounceOut", 1.0), 1.0));
-    Assert(Near(tw.Ease("unknown", 0.4), 0.4));
-    Assert(Near(tw.Ease("", 0.7), 0.7));
+    Assert(Near(Tween.Ease("linear", 0.3), 0.3));
+    Assert(Near(Tween.Ease("quadIn", 0.5), 0.25));
+    Assert(Near(Tween.Ease("bounceOut", 1.0), 1.0));
+    Assert(Near(Tween.Ease("unknown", 0.4), 0.4));
+    Assert(Near(Tween.Ease("", 0.7), 0.7));
 }
 
 @Test
 fn track_sorted_insert_replace_and_sample(){
-    let tr = tw.NewTrack();
-    Assert(tw.AddKey(tr, 1.0, 10.0));
-    Assert(tw.AddKey(tr, 0.0, 0.0));
-    Assert(tw.AddKey(tr, 2.0, 20.0));
-    AssertEq(tw.KeyCount(tr), 3);
-    Assert(tw.AddKey(tr, 1.0, 5.0));
-    AssertEq(tw.KeyCount(tr), 3);
-    Assert(Near(tw.Sample(tr, -5.0, "linear"), 0.0));
-    Assert(Near(tw.Sample(tr, 0.5, "linear"), 2.5));
-    Assert(Near(tw.Sample(tr, 1.0, "linear"), 5.0));
-    Assert(Near(tw.Sample(tr, 1.5, "quadIn"), 5.0 + 15.0 * 0.25));
-    Assert(Near(tw.Sample(tr, 9.0, "linear"), 20.0));
-    let empty = tw.NewTrack();
-    Assert(Near(tw.Sample(empty, 1.0, "linear"), 0.0));
+    const tr = Tween.NewTrack();
+    Assert(tr.AddKey(1.0, 10.0));
+    Assert(tr.AddKey(0.0, 0.0));
+    Assert(tr.AddKey(2.0, 20.0));
+    AssertEq(tr.KeyCount(), 3);
+    Assert(tr.AddKey(1.0, 5.0));
+    AssertEq(tr.KeyCount(), 3);
+    Assert(Near(tr.Sample(-5.0, "linear"), 0.0));
+    Assert(Near(tr.Sample(0.5, "linear"), 2.5));
+    Assert(Near(tr.Sample(1.0, "linear"), 5.0));
+    Assert(Near(tr.Sample(1.5, "quadIn"), 5.0 + 15.0 * 0.25));
+    Assert(Near(tr.Sample(9.0, "linear"), 20.0));
+    const empty = Tween.NewTrack();
+    Assert(Near(empty.Sample(1.0, "linear"), 0.0));
 }
 
 @Test
 fn tween_delay_progress_completion_and_reset(){
-    let t = tw.NewTween(0.0, 100.0, 2.0, 1.0, "quadIn");
-    Assert(!tw.IsDone(t));
-    Assert(Near(tw.Step(t, 0.5), 0.0));
-    Assert(Near(tw.Step(t, 0.5), 0.0));
-    Assert(Near(tw.Step(t, 1.0), 25.0));
-    Assert(!tw.IsDone(t));
-    Assert(Near(tw.Step(t, 2.0), 100.0));
-    Assert(tw.IsDone(t));
-    Assert(Near(tw.Step(t, -5.0), 100.0));
-    tw.Reset(t);
-    Assert(!tw.IsDone(t));
-    Assert(Near(tw.Step(t, 1.0), 0.0));
-    Assert(Near(tw.Step(t, 1.0), 25.0));
+    const t = Tween.NewTween(0.0, 100.0, 2.0, 1.0, "quadIn");
+    Assert(!t.IsDone());
+    Assert(Near(t.Step(0.5), 0.0));
+    Assert(Near(t.Step(0.5), 0.0));
+    Assert(Near(t.Step(1.0), 25.0));
+    Assert(!t.IsDone());
+    Assert(Near(t.Step(2.0), 100.0));
+    Assert(t.IsDone());
+    Assert(Near(t.Step(-5.0), 100.0));
+    t.Reset();
+    Assert(!t.IsDone());
+    Assert(Near(t.Step(1.0), 0.0));
+    Assert(Near(t.Step(1.0), 25.0));
 }
 
 @Test
 fn zero_duration_and_negative_inputs(){
-    let z = tw.NewTween(7.0, 9.0, 0.0, 0.0, "linear");
-    Assert(Near(tw.Step(z, 0.0), 9.0));
-    Assert(tw.IsDone(z));
-    let n = tw.NewTween(0.0, 10.0, -3.0, -2.0, "linear");
+    const z = Tween.NewTween(7.0, 9.0, 0.0, 0.0, "linear");
+    Assert(Near(z.Step(0.0), 9.0));
+    Assert(z.IsDone());
+    const n = Tween.NewTween(0.0, 10.0, -3.0, -2.0, "linear");
     AssertEq(n.Duration, 0.0);
     AssertEq(n.Delay, 0.0);
-    Assert(Near(tw.Step(n, 0.0), 10.0));
-    Assert(Near(tw.Lerp(10.0, 20.0, -1.0), 10.0));
-    Assert(Near(tw.Lerp(10.0, 20.0, 5.0), 20.0));
-    Assert(Near(tw.Lerp(10.0, 20.0, 0.25), 12.5));
+    Assert(Near(n.Step(0.0), 10.0));
+    Assert(Near(Tween.Lerp(10.0, 20.0, -1.0), 10.0));
+    Assert(Near(Tween.Lerp(10.0, 20.0, 5.0), 20.0));
+    Assert(Near(Tween.Lerp(10.0, 20.0, 0.25), 12.5));
+}
+
+@Test
+fn backout_overshoot_and_invalid_key_inputs(){
+    const t=Tween.NewTween(0.0,10.0,1.0,0.0,"backOut");
+    Assert(Near(t.Step(0.0),0.0));
+    Assert(t.Step(0.7)>10.0);
+    Assert(Near(t.Step(0.3),10.0));Assert(t.IsDone());
+    t.Reset();Assert(!t.IsDone());Assert(Near(t.Step(0.0),0.0));
+    const tr=Tween.NewTrack();
+    Assert(tr.AddKey(0.0,0.0));Assert(tr.AddKey(1.0,10.0));
+    Assert(tr.Sample(0.7,"backOut")>10.0);
+    Assert(Near(tr.Sample(1.0,"backOut"),10.0));
+    var zero:float64=0.0;
+    const nan=zero/zero;
+    const inf=1.0/zero;
+    Assert(!tr.AddKey(nan,1.0));
+    Assert(!tr.AddKey(inf,1.0));
+    Assert(!tr.AddKey(0.5,nan));
+    AssertEq(tr.KeyCount(),2);
+    Assert(Near(t.Step(nan),0.0));Assert(Near(t.Step(inf),0.0));
 }

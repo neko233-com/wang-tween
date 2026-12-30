@@ -1,0 +1,158 @@
+// wang-tween — easing functions, keyframe tracks and deterministic tween stepping.
+
+pub class Key {
+    Time: float64;
+    Value: float64;
+}
+
+pub class Track {
+    Keys: List<Key>;
+
+    // Inserts a key sorted by time; replaces the value when the same time already exists.
+    pub fn AddKey(time: float64, value: float64) -> bool {
+        if(!Finite(time)||!Finite(value)){return false;}
+        var i: int32 = 0;
+        while (i < self.Keys.Len()) {
+            const k = self.Keys.Get(i);
+            if (k.Time == time) { k.Value = value; return true; }
+            if (time < k.Time) {
+                self.Keys.Insert(i, new Key { Time: time, Value: value });
+                return true;
+            }
+            i += 1;
+        }
+        self.Keys.Push(new Key { Time: time, Value: value });
+        return true;
+    }
+
+    pub fn KeyCount() -> int32 { return self.Keys.Len(); }
+
+    pub fn Sample(time: float64, easing: string) -> float64 {
+        if (self.Keys.Len() == 0) { return 0.0; }
+        const first = self.Keys.Get(0);
+        if (time <= first.Time) { return first.Value; }
+        const last = self.Keys.Get(self.Keys.Len() - 1);
+        if (time >= last.Time) { return last.Value; }
+        var i: int32 = 1;
+        while (i < self.Keys.Len()) {
+            const b = self.Keys.Get(i);
+            if (time <= b.Time) {
+                const a = self.Keys.Get(i - 1);
+                const span: float64 = b.Time - a.Time;
+                if (span <= 0.0) { return b.Value; }
+                const t: float64 = (time - a.Time) / span;
+                return Interpolate(a.Value, b.Value, Ease(easing, t));
+            }
+            i += 1;
+        }
+        return last.Value;
+    }
+}
+
+pub class Tween {
+    From: float64;
+    To: float64;
+    Duration: float64;
+    Delay: float64;
+    Elapsed: float64;
+    Easing: string;
+    Done: bool;
+
+    // Advances by dt seconds and returns the current interpolated value.
+    pub fn Step(dt: float64) -> float64 {
+        if (self.Done) { return self.To; }
+        if (Finite(dt) && dt > 0.0) { self.Elapsed += dt; }
+        if (self.Elapsed < self.Delay) { return self.From; }
+        const active: float64 = self.Elapsed - self.Delay;
+        if (self.Duration <= 0.0 || active >= self.Duration) {
+            self.Done = true;
+            return self.To;
+        }
+        const t: float64 = active / self.Duration;
+        return Interpolate(self.From, self.To, Ease(self.Easing, t));
+    }
+
+    pub fn Reset() -> void {
+        self.Elapsed = 0.0;
+        self.Done = false;
+    }
+
+    pub fn IsDone() -> bool { return self.Done; }
+}
+
+fn Finite(x:float64)->bool{return x-x==0.0;}
+fn Interpolate(a:float64,b:float64,t:float64)->float64{return a+(b-a)*t;}
+
+fn Clamp01(t: float64) -> float64 {
+    if (t < 0.0) { return 0.0; }
+    if (t > 1.0) { return 1.0; }
+    return t;
+}
+
+pub fn Linear(t: float64) -> float64 { return Clamp01(t); }
+pub fn QuadIn(t: float64) -> float64 { const x: float64 = Clamp01(t); return x * x; }
+pub fn QuadOut(t: float64) -> float64 { const x: float64 = Clamp01(t); return 1.0 - (1.0 - x) * (1.0 - x); }
+pub fn QuadInOut(t: float64) -> float64 {
+    const x: float64 = Clamp01(t);
+    if (x < 0.5) { return 2.0 * x * x; }
+    const y: float64 = 1.0 - x;
+    return 1.0 - 2.0 * y * y;
+}
+pub fn CubicIn(t: float64) -> float64 { const x: float64 = Clamp01(t); return x * x * x; }
+pub fn CubicOut(t: float64) -> float64 { const x: float64 = Clamp01(t); const y: float64 = 1.0 - x; return 1.0 - y * y * y; }
+pub fn CubicInOut(t: float64) -> float64 {
+    const x: float64 = Clamp01(t);
+    if (x < 0.5) { return 4.0 * x * x * x; }
+    const y: float64 = 1.0 - x;
+    return 1.0 - 4.0 * y * y * y;
+}
+pub fn BackOut(t: float64) -> float64 {
+    const x: float64 = Clamp01(t);
+    const c1: float64 = 1.70158;
+    const c3: float64 = c1 + 1.0;
+    const y: float64 = x - 1.0;
+    return 1.0 + c3 * y * y * y + c1 * y * y;
+}
+pub fn BounceOut(t: float64) -> float64 {
+    const x: float64 = Clamp01(t);
+    const n1: float64 = 7.5625;
+    const d1: float64 = 2.75;
+    if (x < 1.0 / d1) { return n1 * x * x; }
+    if (x < 2.0 / d1) {
+        const y: float64 = x - 1.5 / d1;
+        return n1 * y * y + 0.75;
+    }
+    if (x < 2.5 / d1) {
+        const y: float64 = x - 2.25 / d1;
+        return n1 * y * y + 0.9375;
+    }
+    const y: float64 = x - 2.625 / d1;
+    return n1 * y * y + 0.984375;
+}
+
+pub fn Ease(name: string, t: float64) -> float64 {
+    if (name == "quadIn") { return QuadIn(t); }
+    if (name == "quadOut") { return QuadOut(t); }
+    if (name == "quadInOut") { return QuadInOut(t); }
+    if (name == "cubicIn") { return CubicIn(t); }
+    if (name == "cubicOut") { return CubicOut(t); }
+    if (name == "cubicInOut") { return CubicInOut(t); }
+    if (name == "backOut") { return BackOut(t); }
+    if (name == "bounceOut") { return BounceOut(t); }
+    return Linear(t);
+}
+
+pub fn Lerp(a: float64, b: float64, t: float64) -> float64 {
+    const x: float64 = Clamp01(t);
+    return a + (b - a) * x;
+}
+
+pub fn NewTrack() -> Track { return new Track { Keys: List.New() }; }
+
+pub fn NewTween(from: float64, to: float64, duration: float64, delay: float64, easing: string) -> Tween {
+    var d: float64 = duration;
+    if (!Finite(d) || d < 0.0) { d = 0.0; }
+    var dl: float64 = delay;
+    if (!Finite(dl) || dl < 0.0) { dl = 0.0; }
+    return new Tween { From: from, To: to, Duration: d, Delay: dl, Elapsed: 0.0, Easing: easing, Done: false };
+}

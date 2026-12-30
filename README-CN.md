@@ -21,3 +21,5 @@ wang test tests/Fixture.test.wang
 ## 资源
 - `src/resources/manifest.json`、`src/resources/default-easings.json`；`src/Resources.wang`：`ManifestJson`、`ValidateManifest`、`ValidateEasings`
 - 测试夹具：`tests/resources/sample-tween.json`。
+
+Track 和 Tween 通过实例方法操作。重复有限时间键替换值，非有限时间或值拒绝插入；负值或非有限 dt 忽略，负值或非有限时间长度和延迟视为零。公共 Lerp 保持钳制，内部缓动保留 BackOut 过冲。
